@@ -1,16 +1,114 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — For My Puthi</title><link rel="stylesheet" href="/style.css"><style>
-.admin-wrap{max-width:850px;margin:50px auto;padding:0 18px}.panel{background:white;border:1px solid var(--line);padding:26px;border-radius:18px;margin:18px 0}.panel h2{font-size:25px;color:var(--deep)}input,textarea,select{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;margin:7px 0 14px;color:var(--ink);background:#fffdfd}textarea{min-height:110px;resize:vertical}button,.btn{border:0;border-radius:30px;background:var(--pink);color:white;padding:12px 20px;cursor:pointer;font-weight:600}.secondary{background:var(--soft);color:var(--deep)}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.item{border-bottom:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:15px}.item small{color:var(--muted)}.status{color:var(--deep);font-size:13px;margin:12px 0}.hidden{display:none!important}@media(max-width:600px){.row{grid-template-columns:1fr}}
-</style></head><body><header class="top"><a class="brand" href="/">for my puthi <span>♡</span></a><a class="admin-link" href="/">view website ↗</a></header>
-<main class="admin-wrap"><div class="section-head"><span class="eyebrow">ONLY FOR NAHID</span><h2>Admin dashboard</h2><p>Add little surprises for Puthi.</p></div>
-<section id="loginPanel" class="panel"><h2>Welcome back ♡</h2><label>Admin password</label><input id="password" type="password" placeholder="Enter your admin password"><button id="login">Log in</button><div id="loginStatus" class="status"></div></section>
-<div id="dashboard" class="hidden">
-<section class="panel"><h2>Add something lovely</h2>
-<label>Content type</label><select id="type"><option value="letter">Love letter</option><option value="hidden">Hidden message</option><option value="scratch">Scratch card</option><option value="bucket">Bucket list item</option><option value="timeline">Timeline event</option></select>
-<label>Title</label><input id="title" placeholder="e.g. A little note for you">
-<label>Message / description</label><textarea id="body" placeholder="Write from your heart..."></textarea>
-<div class="row"><div><label>Date / subtitle (timeline only)</label><input id="extra" placeholder="e.g. August 4, 2026"></div><div><label>Display order</label><input id="order" type="number" value="0"></div></div>
-<button id="add">Add to our website ♡</button><div id="saveStatus" class="status"></div></section>
-<section class="panel"><h2>Our music</h2><label>Song title</label><input id="musicTitleInput" placeholder="Our little song"><label>Artist</label><input id="musicArtistInput" placeholder="Artist name"><label>Direct audio URL</label><input id="musicUrlInput" placeholder="https://.../song.mp3"><button id="saveMusic" class="secondary">Save music settings</button></section>
-<section class="panel"><h2>Website settings</h2><label>Website title</label><input id="siteTitleInput" value="For My Puthi"><button id="saveSite" class="secondary">Save title</button></section>
-<section class="panel"><h2>Published content</h2><div id="items"></div><button id="logout" class="secondary">Log out</button></section>
-</div></main><script src="/admin.js"></script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fff5f7">
+  <title>Admin — For My Puthi</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">for my puthi <span>♡</span></a>
+    <a class="admin-link" href="/">view website ↗</a>
+  </header>
+
+  <main class="admin-wrap">
+    <div class="section-head">
+      <span class="eyebrow">ONLY FOR NAHID</span>
+      <h2>Admin dashboard</h2>
+      <p>Add little surprises for Puthi.</p>
+    </div>
+
+    <section id="loginPanel" class="panel">
+      <h2>Welcome back ♡</h2>
+      <label for="password">Admin password</label>
+      <input id="password" type="password" placeholder="Enter your admin password" autocomplete="current-password">
+      <button id="login" type="button">Log in</button>
+      <div id="loginStatus" class="status"></div>
+    </section>
+
+    <div id="dashboard" class="hidden">
+      <section class="panel">
+        <h2>Add something lovely</h2>
+
+        <label for="type">Content type</label>
+        <select id="type">
+          <option value="letter">Love letter</option>
+          <option value="hidden">Hidden message</option>
+          <option value="scratch">Scratch card</option>
+          <option value="bucket">Bucket list item</option>
+          <option value="timeline">Timeline event</option>
+        </select>
+
+        <label for="title">Title</label>
+        <input id="title" placeholder="e.g. A little note for you">
+
+        <label for="body">Message / description</label>
+        <textarea id="body" placeholder="Write from your heart..."></textarea>
+
+        <div class="row">
+          <div>
+            <label id="extraLabel" for="extra">Date / subtitle (timeline only)</label>
+            <input id="extra" list="categorySuggestions" placeholder="e.g. August 4, 2026">
+            <datalist id="categorySuggestions">
+              <option value="Little Things">
+              <option value="Cute Dates">
+              <option value="Special Moments">
+              <option value="Biggest Wishes">
+              <option value="One Last Wish">
+            </datalist>
+          </div>
+          <div>
+            <label for="order">Display order</label>
+            <input id="order" type="number" value="0">
+          </div>
+        </div>
+
+        <button id="add" type="button">Add to our website ♡</button>
+        <div id="saveStatus" class="status"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Our music</h2>
+
+        <label for="musicTitleInput">Song title</label>
+        <input id="musicTitleInput" placeholder="Our little song">
+
+        <label for="musicArtistInput">Artist</label>
+        <input id="musicArtistInput" placeholder="Artist name">
+
+        <label for="musicUrlInput">Direct audio URL</label>
+        <input id="musicUrlInput" type="url" placeholder="https://.../song.mp3">
+
+        <button id="saveMusic" class="secondary" type="button">Save music settings</button>
+        <div id="musicStatus" class="status"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Website settings</h2>
+
+        <label for="siteTitleInput">Website title</label>
+        <input id="siteTitleInput" value="For My Puthi">
+
+        <button id="saveSite" class="secondary" type="button">Save title</button>
+        <div id="siteStatus" class="status"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Published content</h2>
+        <div id="items">
+          <p class="status">Loading content…</p>
+        </div>
+        <button id="logout" class="secondary" type="button">Log out</button>
+      </section>
+    </div>
+  </main>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
