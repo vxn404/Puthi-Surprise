@@ -1,1 +1,49 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff5f7"><title>For My Puthi ♡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="hearts" aria-hidden="true">♡　✧　♡　　✿　♡</div>
+<header class="top"><a class="brand" href="/">for my puthi <span>♡</span></a><a class="admin-link" href="/admin.html">admin</a></header>
+<main>
+<section class="hero">
+  <div class="eyebrow">A LITTLE CORNER OF THE INTERNET, JUST FOR YOU</div>
+  <div class="hero-heart">♡</div>
+  <h1>For My <em>Puthi</em></h1>
+  <p class="sub">A little collection of my feelings, our memories<br>and all the things I want to share with you.</p>
+  <div class="names">Nahid <span>×</span> Puthi</div>
+  <a class="scroll" href="#letters">scroll to explore ↓</a>
+</section>
+<section id="letters" class="section">
+  <div class="section-head"><span class="eyebrow">WORDS FROM MY HEART</span><h2>Love letters</h2><p>Little words, with a lot of love.</p></div>
+  <div id="lettersGrid" class="letter-grid"><div class="loading">Loading our little world…</div></div>
+</section>
+<section class="section tinted">
+  <div class="section-head"><span class="eyebrow">A LITTLE SURPRISE</span><h2>Hidden for you</h2><p>Tap a note when you're ready to reveal it.</p></div>
+  <div id="hiddenGrid" class="hidden-grid"></div>
+</section>
+<section class="section">
+  <div class="section-head"><span class="eyebrow">A TINY GAME</span><h2>Scratch to reveal</h2><p>There's a little reason waiting underneath.</p></div>
+  <div id="scratchGrid" class="scratch-grid"></div>
+</section>
+<section class="section tinted">
+  <div class="section-head"><span class="eyebrow">ONE DAY AT A TIME</span><h2>Our bucket list</h2><p>Little dreams I'd love to make real with you.</p></div>
+  <div id="bucketList" class="bucket-list"></div>
+</section>
+<section class="section">
+  <div class="section-head"><span class="eyebrow">OUR LITTLE STORY</span><h2>Timeline</h2><p>Some dates and moments worth keeping.</p></div>
+  <div id="timeline" class="timeline"></div>
+</section>
+<section class="music-section">
+  <div class="music-disc">♫</div><div><span class="eyebrow">A SONG FOR US</span><h2 id="musicTitle">Our little song</h2><p id="musicArtist">Press play and think of us.</p><audio id="audio" controls preload="none"></audio></div>
+</section>
+<footer>Made with love, just for Puthi <span>♡</span><small>— Nahid</small></footer>
+</main>
+<div id="modal" class="modal" hidden><div class="modal-card"><button class="close" id="closeModal" aria-label="Close">×</button><span class="eyebrow">A LETTER FOR YOU</span><h2 id="modalTitle"></h2><div id="modalBody" class="modal-body"></div><div class="signature">Always, Nahid ♡</div></div></div>
+<script src="/app.js"></script>
+</body></html>
