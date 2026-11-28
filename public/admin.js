@@ -1,235 +1,273 @@
+const $ = (selector) => document.querySelector(selector);
 
-const $ = s => document.querySelector(s);
+let isLoggedIn = false;
+let publishedItems = [];
+let currentSettings = {};
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-}[c]));
-
-let all = [];
-let settings = {};
-
-async function api(body) {
+async function apiRequest(action, payload = {}) {
   const response = await fetch("/api/admin", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json"
+    },
     credentials: "same-origin",
-    body: JSON.stringify(body)
+    body: JSON.stringify({
+      action,
+      ...payload
+    })
   });
 
   const data = await response.json().catch(() => ({}));
 
-  if (!response.ok) {
-    throw new Error(data.error || "Something went wrong");
+  if (!response.ok || data.success === false) {
+    throw new Error(data.error || data.message || "Something went wrong.");
   }
 
   return data;
 }
 
-async function refresh() {
-  const response = await fetch("/api/content");
+function showMessage(selector, message, isError = false) {
+  const element = $(selector);
 
-  if (!response.ok) {
-    throw new Error("Could not load website content.");
-  }
+  if (!element) return;
 
-  const data = await response.json();
-
-  all = data.content || [];
-  settings = data.settings || {};
-
-  render();
-
-  $("#musicTitleInput").value = settings.music_title || "";
-  $("#musicArtistInput").value = settings.music_artist || "";
-  $("#musicUrlInput").value = settings.music_url || "";
-  $("#siteTitleInput").value = settings.site_title || "For My Puthi";
+  element.textContent = message;
+  element.style.color = isError ? "#bd5268" : "#8f4963";
 }
 
-function render() {
-  const itemsBox = $("#items");
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
 
-  itemsBox.innerHTML = all
-    .slice()
-    .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))
-    .map(item => {
-      const title = item.title || (item.body || "").slice(0, 45) || "Untitled";
-      const detail = [item.type, item.extra].filter(Boolean).join(" · ");
+function showDashboard() {
+  $("#loginPanel").hidden = true;
+  $("#dashboard").hidden = false;
+  isLoggedIn = true;
+}
 
-      return `
-        <div class="item">
-          <div>
-            <b>${esc(title)}</b>
-            <br>
-            <small>${esc(detail)}</small>
-          </div>
-          <button class="secondary" type="button" data-delete="${esc(item.id)}">Delete</button>
-        </div>
-      `;
-    }).join("") || "<p class='status'>No content yet. Add your first little surprise ♡</p>";
+function showLogin() {
+  $("#loginPanel").hidden = false;
+  $("#dashboard").hidden = true;
+  isLoggedIn = false;
+}
 
-  itemsBox.querySelectorAll("[data-delete]").forEach(button => {
-    button.addEventListener("click", async () => {
-      if (!confirm("Delete this item?")) return;
+async function loadPublishedContent() {
+  const list = $("#publishedList");
 
-      button.disabled = true;
+  list.innerHTML = `<p class="loading">Loading content...</p>`;
 
-      try {
-        await api({
-          action: "save",
-          items: [],
-          deleteIds: [button.dataset.delete]
-        });
+  try {
+    const response = await fetch("/api/content", {
+      cache: "no-store",
+      credentials: "same-origin"
+    });
 
-        await refresh();
-      } catch (error) {
-        alert(error.message);
-        button.disabled = false;
-      }
+    if (!response.ok) {
+      throw new Error("Could not load published content.");
+    }
+
+    const data = await response.json();
+
+    publishedItems = Array.isArray(data.items) ? data.items : [];
+    currentSettings = data.settings || {};
+
+    renderPublishedContent();
+    fillSettings();
+  } catch (error) {
+    list.innerHTML = `<p class="admin-message">${escapeHTML(error.message)}</p>`;
+  }
+}
+
+function renderPublishedContent() {
+  const list = $("#publishedList");
+
+  if (!publishedItems.length) {
+    list.innerHTML = `<p class="loading">No published content yet ♡</p>`;
+    return;
+  }
+
+  list.innerHTML = publishedItems.map((item) => `
+    <article class="content-item">
+      <div>
+        <h3>${escapeHTML(item.title || "Untitled")}</h3>
+        <small>
+          ${escapeHTML(item.type || "content")}
+          ${item.date ? " · " + escapeHTML(item.date) : ""}
+        </small>
+      </div>
+
+      <button
+        class="admin-button danger"
+        type="button"
+        data-delete="${escapeHTML(item.id)}"
+      >
+        Delete
+      </button>
+    </article>
+  `).join("");
+
+  list.querySelectorAll("[data-delete]").forEach((button) => {
+    button.addEventListener("click", () => {
+      deleteContent(button.dataset.delete);
     });
   });
 }
 
-function updateExtraLabel() {
-  const type = $("#type").value;
-  const label = $("#extraLabel");
-  const input = $("#extra");
-
-  if (type === "bucket") {
-    label.textContent = "Bucket List category";
-    input.placeholder = "e.g. Cute Dates / One Last Wish";
-  } else if (type === "timeline") {
-    label.textContent = "Date / subtitle";
-    input.placeholder = "e.g. August 4, 2026";
-  } else {
-    label.textContent = "Optional subtitle";
-    input.placeholder = "Optional";
-  }
+function fillSettings() {
+  $("#musicTitleInput").value = currentSettings.music_title || "";
+  $("#musicArtistInput").value = currentSettings.music_artist || "";
+  $("#musicUrlInput").value = currentSettings.music_url || "";
+  $("#siteTitleInput").value = currentSettings.site_title || "";
 }
 
-$("#type").addEventListener("change", updateExtraLabel);
-updateExtraLabel();
+async function login(event) {
+  event.preventDefault();
 
-$("#login").addEventListener("click", async () => {
-  const password = $("#password").value;
+  const password = $("#adminPassword").value.trim();
 
   if (!password) {
-    $("#loginStatus").textContent = "Please enter your password.";
+    showMessage("#loginMessage", "Enter your password.", true);
     return;
   }
 
-  $("#login").disabled = true;
-  $("#loginStatus").textContent = "Logging in…";
+  const button = $("#loginForm button[type='submit']");
+  button.disabled = true;
+  button.textContent = "Logging in...";
 
   try {
-    await api({ action: "login", password });
+    await apiRequest("login", { password });
 
-    $("#loginPanel").classList.add("hidden");
-    $("#dashboard").classList.remove("hidden");
+    $("#adminPassword").value = "";
+    showMessage("#loginMessage", "");
+    showDashboard();
 
-    await refresh();
+    await loadPublishedContent();
   } catch (error) {
-    $("#loginStatus").textContent = error.message;
+    showMessage("#loginMessage", error.message, true);
   } finally {
-    $("#login").disabled = false;
+    button.disabled = false;
+    button.textContent = "Login";
   }
-});
-
-$("#password").addEventListener("keydown", event => {
-  if (event.key === "Enter") $("#login").click();
-});
-
-function createId() {
-  if (window.crypto && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-
-  return "item_" + Date.now() + "_" + Math.random().toString(16).slice(2);
 }
 
-$("#add").addEventListener("click", async () => {
+async function addContent(event) {
+  event.preventDefault();
+
   const item = {
-    id: createId(),
-    type: $("#type").value,
-    title: $("#title").value.trim(),
-    body: $("#body").value.trim(),
-    extra: $("#extra").value.trim(),
-    sort_order: Number($("#order").value || 0)
+    id: crypto.randomUUID(),
+    type: $("#contentType").value,
+    title: $("#contentTitle").value.trim(),
+    date: $("#contentDate").value.trim(),
+    body: $("#contentBody").value.trim()
   };
 
-  if (!item.body) {
-    $("#saveStatus").textContent = "Please write a message first.";
+  if (!item.title || !item.body) {
+    showMessage("#contentMessage", "Please fill in the title and message.", true);
     return;
   }
 
-  if (item.type === "bucket" && !item.extra) {
-    $("#saveStatus").textContent = "Please enter a Bucket List category.";
-    return;
-  }
-
-  $("#add").disabled = true;
-  $("#saveStatus").textContent = "Saving…";
+  const button = $("#contentForm button[type='submit']");
+  button.disabled = true;
+  button.textContent = "Publishing...";
 
   try {
-    await api({
-      action: "save",
+    await apiRequest("save", {
       items: [item]
     });
 
-    $("#saveStatus").textContent = "Saved! Puthi can see it on the website ♡";
+    $("#contentForm").reset();
 
-    $("#title").value = "";
-    $("#body").value = "";
-    $("#extra").value = "";
+    showMessage("#contentMessage", "Published successfully ♡");
 
-    await refresh();
+    await loadPublishedContent();
   } catch (error) {
-    $("#saveStatus").textContent = error.message;
+    showMessage("#contentMessage", error.message, true);
   } finally {
-    $("#add").disabled = false;
-  }
-});
-
-async function saveSettings(values, statusSelector) {
-  const status = $(statusSelector);
-
-  status.textContent = "Saving…";
-
-  try {
-    await api({
-      action: "save",
-      items: [],
-      settings: values
-    });
-
-    status.textContent = "Settings saved ♡";
-    await refresh();
-  } catch (error) {
-    status.textContent = error.message;
+    button.disabled = false;
+    button.textContent = "Publish content ♡";
   }
 }
 
-$("#saveMusic").addEventListener("click", () => {
-  saveSettings({
+async function deleteContent(id) {
+  if (!id) return;
+
+  const confirmed = confirm("Are you sure you want to delete this content?");
+
+  if (!confirmed) return;
+
+  try {
+    await apiRequest("save", {
+      items: [],
+      deleteIds: [id]
+    });
+
+    await loadPublishedContent();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function saveMusic(event) {
+  event.preventDefault();
+
+  const settings = {
     music_title: $("#musicTitleInput").value.trim(),
     music_artist: $("#musicArtistInput").value.trim(),
     music_url: $("#musicUrlInput").value.trim()
-  }, "#musicStatus");
-});
-
-$("#saveSite").addEventListener("click", () => {
-  saveSettings({
-    site_title: $("#siteTitleInput").value.trim()
-  }, "#siteStatus");
-});
-
-$("#logout").addEventListener("click", async () => {
-  $("#logout").disabled = true;
+  };
 
   try {
-    await api({ action: "logout" });
+    await apiRequest("save", {
+      items: [],
+      settings
+    });
+
+    showMessage("#musicMessage", "Music settings saved ♡");
+    await loadPublishedContent();
   } catch (error) {
-    console.error(error);
-  } finally {
-    location.reload();
+    showMessage("#musicMessage", error.message, true);
   }
-});
+}
+
+async function saveWebsiteSettings(event) {
+  event.preventDefault();
+
+  const settings = {
+    site_title: $("#siteTitleInput").value.trim()
+  };
+
+  try {
+    await apiRequest("save", {
+      items: [],
+      settings
+    });
+
+    showMessage("#settingsMessage", "Website settings saved ♡");
+    await loadPublishedContent();
+  } catch (error) {
+    showMessage("#settingsMessage", error.message, true);
+  }
+}
+
+async function logout() {
+  try {
+    await apiRequest("logout");
+  } catch (error) {
+    console.error("Logout error:", error);
+  }
+
+  showLogin();
+}
+
+$("#loginForm")?.addEventListener("submit", login);
+$("#contentForm")?.addEventListener("submit", addContent);
+$("#musicForm")?.addEventListener("submit", saveMusic);
+$("#settingsForm")?.addEventListener("submit", saveWebsiteSettings);
+$("#logoutButton")?.addEventListener("click", logout);
+$("#refreshButton")?.addEventListener("click", loadPublishedContent);
