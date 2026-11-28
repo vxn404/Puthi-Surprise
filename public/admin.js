@@ -1,3 +1,4 @@
+
 const $ = (selector) => document.querySelector(selector);
 
 let isLoggedIn = false;
@@ -11,15 +12,12 @@ async function apiRequest(action, payload = {}) {
       "Content-Type": "application/json"
     },
     credentials: "same-origin",
-    body: JSON.stringify({
-      action,
-      ...payload
-    })
+    body: JSON.stringify({ action, ...payload })
   });
 
   const data = await response.json().catch(() => ({}));
 
-  if (!response.ok || data.success === false) {
+  if (!response.ok || data.success === false || data.ok === false) {
     throw new Error(data.error || data.message || "Something went wrong.");
   }
 
@@ -28,7 +26,6 @@ async function apiRequest(action, payload = {}) {
 
 function showMessage(selector, message, isError = false) {
   const element = $(selector);
-
   if (!element) return;
 
   element.textContent = message;
@@ -60,6 +57,8 @@ function showLogin() {
 async function loadPublishedContent() {
   const list = $("#publishedList");
 
+  if (!list) return;
+
   list.innerHTML = `<p class="loading">Loading content...</p>`;
 
   try {
@@ -74,11 +73,17 @@ async function loadPublishedContent() {
 
     const data = await response.json();
 
-    publishedItems = Array.isArray(data.items) ? data.items : [];
+    publishedItems = Array.isArray(data.items)
+      ? data.items
+      : Array.isArray(data.content)
+        ? data.content
+        : [];
+
     currentSettings = data.settings || {};
 
     renderPublishedContent();
     fillSettings();
+
   } catch (error) {
     list.innerHTML = `<p class="admin-message">${escapeHTML(error.message)}</p>`;
   }
@@ -87,30 +92,42 @@ async function loadPublishedContent() {
 function renderPublishedContent() {
   const list = $("#publishedList");
 
+  if (!list) return;
+
   if (!publishedItems.length) {
     list.innerHTML = `<p class="loading">No published content yet ♡</p>`;
     return;
   }
 
-  list.innerHTML = publishedItems.map((item) => `
-    <article class="content-item">
-      <div>
-        <h3>${escapeHTML(item.title || "Untitled")}</h3>
-        <small>
-          ${escapeHTML(item.type || "content")}
-          ${item.date ? " · " + escapeHTML(item.date) : ""}
-        </small>
-      </div>
+  list.innerHTML = publishedItems.map((item) => {
+    let date = item.date || "";
 
-      <button
-        class="admin-button danger"
-        type="button"
-        data-delete="${escapeHTML(item.id)}"
-      >
-        Delete
-      </button>
-    </article>
-  `).join("");
+    if (!date && item.extra) {
+      try {
+        date = JSON.parse(item.extra).date || "";
+      } catch {}
+    }
+
+    return `
+      <article class="content-item">
+        <div>
+          <h3>${escapeHTML(item.title || "Untitled")}</h3>
+          <small>
+            ${escapeHTML(item.type || "content")}
+            ${date ? " · " + escapeHTML(date) : ""}
+          </small>
+        </div>
+
+        <button
+          class="admin-button danger"
+          type="button"
+          data-delete="${escapeHTML(item.id)}"
+        >
+          Delete
+        </button>
+      </article>
+    `;
+  }).join("");
 
   list.querySelectorAll("[data-delete]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -129,7 +146,7 @@ function fillSettings() {
 async function login(event) {
   event.preventDefault();
 
-  const password = $("#adminPassword").value.trim();
+  const password = $("#adminPassword").value;
 
   if (!password) {
     showMessage("#loginMessage", "Enter your password.", true);
@@ -148,8 +165,10 @@ async function login(event) {
     showDashboard();
 
     await loadPublishedContent();
+
   } catch (error) {
     showMessage("#loginMessage", error.message, true);
+
   } finally {
     button.disabled = false;
     button.textContent = "Login";
@@ -159,18 +178,28 @@ async function login(event) {
 async function addContent(event) {
   event.preventDefault();
 
+  const title = $("#contentTitle").value.trim();
+  const body = $("#contentBody").value.trim();
+  const date = $("#contentDate").value.trim();
+
+  if (!title || !body) {
+    showMessage(
+      "#contentMessage",
+      "Please fill in the title and message.",
+      true
+    );
+    return;
+  }
+
   const item = {
     id: crypto.randomUUID(),
     type: $("#contentType").value,
-    title: $("#contentTitle").value.trim(),
-    date: $("#contentDate").value.trim(),
-    body: $("#contentBody").value.trim()
+    title,
+    body,
+    date,
+    extra: JSON.stringify({ date }),
+    sort_order: 0
   };
-
-  if (!item.title || !item.body) {
-    showMessage("#contentMessage", "Please fill in the title and message.", true);
-    return;
-  }
 
   const button = $("#contentForm button[type='submit']");
   button.disabled = true;
@@ -183,11 +212,16 @@ async function addContent(event) {
 
     $("#contentForm").reset();
 
-    showMessage("#contentMessage", "Published successfully ♡");
+    showMessage(
+      "#contentMessage",
+      "Published successfully ♡"
+    );
 
     await loadPublishedContent();
+
   } catch (error) {
     showMessage("#contentMessage", error.message, true);
+
   } finally {
     button.disabled = false;
     button.textContent = "Publish content ♡";
@@ -197,9 +231,9 @@ async function addContent(event) {
 async function deleteContent(id) {
   if (!id) return;
 
-  const confirmed = confirm("Are you sure you want to delete this content?");
-
-  if (!confirmed) return;
+  if (!confirm("Are you sure you want to delete this content?")) {
+    return;
+  }
 
   try {
     await apiRequest("save", {
@@ -207,7 +241,9 @@ async function deleteContent(id) {
       deleteIds: [id]
     });
 
+    showMessage("#contentMessage", "Content deleted ♡");
     await loadPublishedContent();
+
   } catch (error) {
     alert(error.message);
   }
@@ -222,6 +258,9 @@ async function saveMusic(event) {
     music_url: $("#musicUrlInput").value.trim()
   };
 
+  const button = $("#musicForm button[type='submit']");
+  button.disabled = true;
+
   try {
     await apiRequest("save", {
       items: [],
@@ -230,8 +269,12 @@ async function saveMusic(event) {
 
     showMessage("#musicMessage", "Music settings saved ♡");
     await loadPublishedContent();
+
   } catch (error) {
     showMessage("#musicMessage", error.message, true);
+
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -242,6 +285,9 @@ async function saveWebsiteSettings(event) {
     site_title: $("#siteTitleInput").value.trim()
   };
 
+  const button = $("#settingsForm button[type='submit']");
+  button.disabled = true;
+
   try {
     await apiRequest("save", {
       items: [],
@@ -250,8 +296,12 @@ async function saveWebsiteSettings(event) {
 
     showMessage("#settingsMessage", "Website settings saved ♡");
     await loadPublishedContent();
+
   } catch (error) {
     showMessage("#settingsMessage", error.message, true);
+
+  } finally {
+    button.disabled = false;
   }
 }
 
