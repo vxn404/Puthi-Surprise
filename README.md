@@ -65,3 +65,4 @@ Visit `https://YOUR-SITE.pages.dev/admin.html`, enter your admin password, and a
 - For the music player, use a direct audio file URL (for example an MP3 URL you own or have permission to use). Streaming-site page URLs usually will not play in an HTML audio player.
 - This starter does not upload audio or photos. Add publicly accessible image/audio URLs that you own or have permission to use.
 - Change the sample wording and dates from the admin dashboard before sharing.
+ 
