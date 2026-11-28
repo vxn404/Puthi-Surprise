@@ -2,3 +2,13 @@
 [hidden] {
   display: none !important;
 }
+.bucket-list ol {
+  display: block;
+  padding-left: 25px;
+}
+
+.bucket-list li {
+  display: list-item;
+  width: 100%;
+  margin-bottom: 12px;
+}
